@@ -30,7 +30,9 @@ jobs:
             frontend/package-lock.json
       - run: npm ci
         working-directory: backend
-      - run: node --test auth.test.js utils/alertTypes.test.js mongo.integration.test.js && node fixtures/generate-demo.js --check
+      - run: node --test auth.test.js utils/alertTypes.test.js mongo.integration.test.js public-server.test.js && node fixtures/generate-demo.js --check
         working-directory: backend
       - run: npm ci && npm run build && npm run lint
+        working-directory: frontend
+      - run: VITE_HOSTED_DEMO=1 npm run build
         working-directory: frontend

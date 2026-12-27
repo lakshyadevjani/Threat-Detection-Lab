@@ -74,6 +74,13 @@ test('real MongoDB persists authenticated alerts across API restarts', {timeout:
     assert.equal(correlated.severity,i===5?'high':'low');
   }
   assert.equal(correlated.correlation.count,5);assert.equal(correlated.technique,'T1110');
+  const parallel=await Promise.all(Array.from({length:5},()=>request('POST',
+    {logData:'Failed password for fictional user',source:'192.0.2.201'})));
+  assert.ok(parallel.every(r=>r.status===201));
+  const parallelRows=await Promise.all(parallel.map(r=>r.json()));
+  assert.equal(parallelRows.filter(r=>r.severity==='low').length,4);
+  assert.equal(parallelRows.find(r=>r.severity==='high').correlation.count,5);
+
   const path='/'+correlated._id+'/review';
   assert.equal((await request('PATCH',{status:'Investigating',note:'Review auth events',version:0},false,path)).status,401);
   assert.equal((await request('PATCH',{status:'Resolved',note:'',version:0},true,path)).status,400);

@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: lakshya-threat-detection
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: cd backend && npm ci --omit=dev && cd ../frontend && npm ci --include=dev && VITE_HOSTED_DEMO=1 npm run build
+    startCommand: node backend/public-server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.15.0

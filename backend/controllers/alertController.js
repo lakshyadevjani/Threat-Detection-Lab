@@ -1,19 +1,22 @@
 import mongoose from 'mongoose';
 import Alert from '../models/Alert.js';
-import { classifyLog, correlate, WINDOW_MS } from '../utils/alertTypes.js';
+import { classifyLog, WINDOW_MS } from '../utils/alertTypes.js';
 import { validAlert } from '../utils/auth.js';
-const statuses = new Set(['New','Investigating','Resolved','False positive']);
+import { recordFields, reviewInput, sourceKeyFor } from '../utils/investigation.js';
+// Single API process serializes failure count + insert; database remains private.
+let authQueue=Promise.resolve();
+function serializeAuth(task){const next=authQueue.then(task);authQueue=next.catch(()=>{});return next;}
 export const createAlert = async (req,res) => {
   if (!validAlert(req.body)) return res.status(400).json({error:'Invalid alert payload'});
   try {
-    const logData=req.body.logData.trim(), source=req.body.source.trim(), sourceKey=source.toLowerCase();
-    let classification=classifyLog(logData);
-    if (classification.ruleId==='auth-failure') {
+    const logData=req.body.logData.trim(), source=req.body.source.trim(), sourceKey=sourceKeyFor(source);
+    const classification=classifyLog(logData);
+    const persist=async()=>{
       const now=new Date();
-      const previous=await Alert.countDocuments({sourceKey,ruleId:'auth-failure',createdAt:{$gte:new Date(now.getTime()-WINDOW_MS),$lte:now}});
-      classification=correlate(classification,previous+1);
-    }
-    const alert=await Alert.create({logData,source,sourceKey,...classification,status:'New'});
+      const previous=classification.ruleId==='auth-failure'?await Alert.countDocuments({sourceKey,ruleId:'auth-failure',createdAt:{$gte:new Date(now.getTime()-WINDOW_MS),$lte:now}}):0;
+      return Alert.create({...recordFields(logData,source,classification,previous),createdAt:now,updatedAt:now});
+    };
+    const alert=classification.ruleId==='auth-failure'?await serializeAuth(persist):await persist();
     res.status(201).json(alert);
   } catch {
     res.status(500).json({error:'Unable to save alert'});
@@ -26,10 +29,9 @@ export const getAlerts = async (req,res) => {
 export const reviewAlert=async(req,res)=>{
   const {id}=req.params;
   if (!mongoose.isObjectIdOrHexString(id)) return res.status(400).json({error:'Invalid alert ID'});
-  const {status,note,version}=req.body || {};
-  if(!statuses.has(status)||typeof note!=='string'||note.length>1000||!Number.isSafeInteger(version)||version<0)
-    return res.status(400).json({error:'Invalid review payload'});
-  if (['Resolved','False positive'].includes(status)&&!note.trim()) return res.status(400).json({error:'A disposition requires a review note'});
+  const input=reviewInput(req.body);
+  if(!input)return res.status(400).json({error:'Invalid review payload or missing disposition note'});
+  const {status,note,version}=input;
   try {
     const versionMatch=version===0?{$or:[{reviewVersion:0},{reviewVersion:{$exists:false}}]}:{reviewVersion:version};
     const result=await Alert.findOneAndUpdate({_id:id,...versionMatch},
