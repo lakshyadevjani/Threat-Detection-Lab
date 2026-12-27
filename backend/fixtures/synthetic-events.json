@@ -1,0 +1,18 @@
+[
+  {"minute":0,"source":"192.0.2.45","logData":"Failed password for fictional user analyst-fixture","expectedRule":"auth-failure"},
+  {"minute":0.5,"source":"198.51.100.20","logData":"SSH session opened successfully","expectedRule":"unclassified"},
+  {"minute":1,"source":"192.0.2.45","logData":"Failed password for fictional user analyst-fixture","expectedRule":"auth-failure"},
+  {"minute":1.5,"source":"203.0.113.12","logData":"DNS query for intranet.example","expectedRule":"unclassified"},
+  {"minute":2,"source":"192.0.2.45","logData":"Failed password for fictional user analyst-fixture","expectedRule":"auth-failure"},
+  {"minute":2.2,"source":"198.51.100.8","logData":"Suspicious DNS query to flagged.example","expectedRule":"suspicious-dns"},
+  {"minute":3,"source":"192.0.2.45","logData":"Failed password for fictional user analyst-fixture","expectedRule":"auth-failure"},
+  {"minute":3.2,"source":"203.0.113.90","logData":"Ransomware encryption attempt blocked by simulated endpoint monitor","expectedRule":"ransomware-encryption"},
+  {"minute":3.5,"source":"198.51.100.12","logData":"No malware detected during scheduled scan","expectedRule":"unclassified"},
+  {"minute":4,"source":"192.0.2.45","logData":"Failed password for fictional user analyst-fixture","expectedRule":"auth-failure"},
+  {"minute":4.2,"source":"203.0.113.18","logData":"Phishing attempt blocked by simulated mail filter","expectedRule":"phishing-report"},
+  {"minute":5.1,"source":"198.51.100.70","logData":"Exploit attempt blocked on demo web application","expectedRule":"exploit-attempt"},
+  {"minute":6,"source":"203.0.113.81","logData":"Installed security patch for CVE-2024-0001","expectedRule":"unclassified"},
+  {"minute":6.2,"source":"192.0.2.55","logData":"Trojan.Generic.1234 detected by synthetic endpoint event","expectedRule":"malware-detection"},
+  {"minute":7,"source":"192.0.2.89","logData":"Backup completed successfully","expectedRule":"unclassified"},
+  {"minute":8,"source":"192.0.2.45","logData":"SSH session opened successfully","expectedRule":"unclassified"}
+]

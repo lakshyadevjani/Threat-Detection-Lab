@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import dotenv from 'dotenv';
+dotenv.config();
+const url = process.env.TEST_API_URL || 'http://127.0.0.1:5000/api/alerts';
+const token = process.env.ALERT_API_TOKEN;
+if (!token) throw new Error('Set ALERT_API_TOKEN first. Run only against an owned test instance.');
+const res = await fetch(url);
+assert.equal(res.status,401);
+const response = await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({logData:'Synthetic test: failed login',source:'192.0.2.1'})});
+assert.equal(response.status,201);
+console.log('Authenticated synthetic ingestion and unauthorized rejection passed.');

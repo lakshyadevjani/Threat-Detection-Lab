@@ -1,0 +1,36 @@
+name: Detection lab integration
+on:
+  push:
+    branches: [main, security/phase-1-hardening, improvement/threat-investigation-lab]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mongo:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - run: npm ci
+        working-directory: backend
+      - run: node --test auth.test.js utils/alertTypes.test.js mongo.integration.test.js && node fixtures/generate-demo.js --check
+        working-directory: backend
+      - run: npm ci && npm run build && npm run lint
+        working-directory: frontend
